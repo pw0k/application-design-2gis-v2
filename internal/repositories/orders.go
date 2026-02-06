@@ -65,5 +65,16 @@ func (o *orderMemoryRepository) isKnownRoom(hotelID, roomID string) bool {
 }
 
 func (o *orderMemoryRepository) GetAll() ([]*domain.Order, error) {
-	return o.orders, nil
+	o.mu.RLock()
+	defer o.mu.RUnlock()
+
+	o.mu.RLock()
+	defer o.mu.RUnlock()
+
+	res := make([]*domain.Order, len(o.orders))
+	for i, ord := range o.orders {
+		cp := *ord
+		res[i] = &cp
+	}
+	return res, nil
 }

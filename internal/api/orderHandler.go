@@ -2,17 +2,21 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 
 	"example/internal/api/dto"
 	"example/internal/domain"
+	"example/internal/services"
 )
 
 type OrdersService interface {
 	Create(order *domain.Order) (*domain.Order, error)
 	GetAll() ([]*domain.Order, error)
 }
+
+var _ OrdersService = (*services.OrdersService)(nil)
 
 type OrderHandler struct {
 	ordersService OrdersService
@@ -27,13 +31,17 @@ func NewOrderHandler(
 func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	orderDTO, err := parseRequest(r)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-    order := dto.OrderToDomain(&orderDTO)
+	order := dto.OrderToDomain(&orderDTO)
 	createdOrder, err := h.ordersService.Create(order)
 	if err != nil {
+		if errors.Is(err, domain.ErrValidation) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
