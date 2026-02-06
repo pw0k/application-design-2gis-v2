@@ -1,33 +1,42 @@
 package repositories
 
 import (
+	"example/internal/domain"
+	"example/internal/services"
 	"fmt"
+	"sync"
 	"time"
-
-	"example/internal/dto"
-	"example/internal/interfaces"
 )
 
-type orderMemoryRepository struct {
-	orders []*dto.Order
+var _ services.OrdersRepository = (*orderMemoryRepository)(nil)
 
-	rooms []dto.Room
+type orderMemoryRepository struct {
+	orders []*domain.Order
+	rooms  []domain.Room
+	nextID int
+	mu     sync.RWMutex
 }
 
-func NewOrdersMemoryRepository(knownRooms []dto.Room) interfaces.OrdersRepository {
+func NewOrdersMemoryRepository(knownRooms []domain.Room) services.OrdersRepository {
 	return &orderMemoryRepository{
-		orders: make([]*dto.Order, 0),
+		orders: make([]*domain.Order, 0),
 		rooms:  knownRooms,
 	}
 }
 
-func (o *orderMemoryRepository) Create(order *dto.Order) error {
+func (o *orderMemoryRepository) Create(order *domain.Order) error {
+	o.mu.Lock()
+	defer o.mu.Unlock()
 	if !o.isKnownRoom(order.HotelID, order.RoomTypeID) {
 		return fmt.Errorf("unknown room")
 	}
 
 	if !o.isRoomAvailable(order.HotelID, order.RoomTypeID, order.From, order.To) {
 		return fmt.Errorf("room not available")
+	}
+	if order.ID == 0 {
+		o.nextID++
+		order.ID = o.nextID
 	}
 
 	o.orders = append(o.orders, order)
@@ -53,4 +62,8 @@ func (o *orderMemoryRepository) isKnownRoom(hotelID, roomID string) bool {
 		}
 	}
 	return false
+}
+
+func (o *orderMemoryRepository) GetAll() ([]*domain.Order, error) {
+	return o.orders, nil
 }
