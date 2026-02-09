@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"example/internal/api"
-	"example/internal/domain"
 	"example/internal/repositories"
 	"example/internal/services"
 
@@ -17,10 +16,8 @@ const listenAddress = ":8080"
 
 func main() {
 	ordersService := services.NewOrdersService(
-		repositories.NewOrdersMemoryRepository([]domain.Room{
-			{"reddison", "lux"},
-			{"reddison", "premium"},
-		}),
+		repositories.NewOrdersMemoryRepository(),
+		repositories.NewRoomsMemoryRepository(),
 	)
 	ordersHandler := api.NewOrderHandler(ordersService)
 
